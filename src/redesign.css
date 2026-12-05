@@ -16,3 +16,41 @@ body{font-family:Raleway,Arial,sans-serif;background:#f6f4ef;color:#263334}
 .header,.nav,.menu-tools{background:#f6f4ef}.season-sheet,.hours-card,.reservation-form{background:#fbf9f2}
 h1,h2,h3,.category-title span,.hero-photo-caption span,.signature,.dish-name h3,.footer-grid h3{font-family:Raleway,Arial,sans-serif}
 h1,h2,h3{font-weight:500;letter-spacing:-.025em}.hero-content h1{font-weight:500;letter-spacing:-.045em}.hero-content h1 em{font-style:normal;font-weight:500;color:#173f40}.hero-photo-caption span,.signature{font-style:normal;font-weight:500}.dish-name h3{font-weight:600;letter-spacing:0}.footer-grid h3{font-weight:700;letter-spacing:.14em}.button,.nav-order{font-family:Raleway,Arial,sans-serif}.button.primary:hover,.nav-order:hover{background:#123638}.brand img{filter:invert(1)}.form-status,.checkout-result{background:#f0e9d8;color:#173f40}.stepper button:disabled{opacity:.5}
+
+/* Original Amalfi T123 visual language: cream surfaces, gold outlines.
+   The original dark teal is a text/accent color, not a section fill. */
+:root{--paper:#fbf9f2;--cream:#f6f4ef;--wine:#173f40;--wine2:#123638;--gold:#b58b3b;--ink:#263334;--muted:#6f7472;--line:#e1dbce}
+body,.header,.nav,.menu-tools{background:#f6f4ef}
+.topline{background:#fbf9f2;color:#173f40;border-bottom:1px solid #e1dbce}
+.header{border-bottom:1px solid #b58b3b}
+.nav-order,.button.primary,.hero .button.primary,.hero .button.ghost,.button.light,.mobile-cart{
+ background:#fbf9f2;color:#173f40;border:1px solid #b58b3b;border-radius:999px;
+ box-shadow:none;font-weight:600;letter-spacing:.045em
+}
+.nav-order:hover,.button.primary:hover,.hero .button.primary:hover,.hero .button.ghost:hover,.button.light:hover,.mobile-cart:hover{background:#173f40;color:#fff;border-color:#173f40}
+.hero-content h1,.hero-content h1 em,h2,h3{color:#123638}
+.hero-photo{border-radius:4px 4px 64px 4px}
+.hero-photo::after{background:linear-gradient(transparent,rgba(20,25,24,.35))}
+.hero-trust span::before{background:#b58b3b}
+.quick-info .icon{background:#fbf9f2;border:1px solid #b58b3b;color:#173f40}
+.hours-section{background:#fbf9f2;color:#263334;border-block:1px solid #b58b3b}
+.hours-section .eyebrow{color:#96702b}
+.hours-grid>div:first-child>p:not(.eyebrow){color:#6f7472}
+.hours-card{background:#f6f4ef;border:1px solid #b58b3b;box-shadow:none}
+footer{background:#f6f4ef;color:#263334;border-top:1px solid #b58b3b}
+.footer-grid p,.footer-bottom{color:#6f7472}
+.footer-grid h3{color:#96702b}
+.footer-grid a:hover{color:#96702b}
+.footer-logo{filter:brightness(0);opacity:.85}
+.footer-bottom{border-top:1px solid #e1dbce}
+.season-section{background:#f6f4ef}
+.season-sheet{background:#fbf9f2;border:1px solid #b58b3b}
+.season-head,.season-group h3{border-bottom-color:#b58b3b}
+.category-scroll button.active{background:#fbf9f2;color:#173f40;border-color:#b58b3b;font-weight:700}
+.cart{background:#fbf9f2;border-color:#b58b3b}
+.cart .badge{background:#f2ebdc;color:#173f40}
+.stepper button{border-color:#b58b3b;color:#173f40}
+.page-hero::before{background:linear-gradient(0deg,rgba(20,25,24,.78),rgba(20,25,24,.32))}
+.page-hero h1,.page-hero h2,.page-hero h3{color:#fbf9f2}
+.feature-section video{background:#263334}
+.mobile-cart span{background:#173f40;color:#fbf9f2}
