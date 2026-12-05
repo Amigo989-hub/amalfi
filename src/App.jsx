@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import menu from "./data/menu.json";
 import Admin from "./Admin.jsx";
+import Seasonal from "./Seasonal.jsx";
+const PUBLIC_REQUESTS_ENABLED = false;
 
 const PHONE = "+49985153535";
 const WHATSAPP = "4915151163930";
@@ -17,6 +19,7 @@ function Header() {
       <button className="menu-toggle" onClick={() => setOpen(!open)} aria-label="Menü öffnen" aria-expanded={open}><span></span><span></span><span></span></button>
       <nav className={open ? "nav open" : "nav"} onClick={() => setOpen(false)}>
         <a href="/speisekarte">Speisekarte</a>
+        <a href="/#saison">Mittagstisch</a>
         <a href="/#ueber-uns">Über uns</a>
         <a href="/galerie">Galerie</a>
         <a href="/form">Tisch reservieren</a>
@@ -43,20 +46,15 @@ function Shell({ children }) { return <><Header /><main>{children}</main><Footer
 function Home() {
   return <Shell>
     <section className="hero">
-      <div className="hero-shade"></div>
       <div className="hero-content">
-        <div className="hero-brand" aria-label="Ristorante Amalfi Dinkelsbühl">
-          <img src="/images/logo.png" alt="Ristorante Amalfi" />
-          <span>Dinkelsbühl</span>
-        </div>
-        <p className="eyebrow">Benvenuti a Dinkelsbühl</p>
-        <h1>Ein Stück Amalfi<br />mitten in der Altstadt.</h1>
-        <p>Traditionelle italienische Küche, frische Pasta, frischer Fisch und frische Meeresfrüchte – mit Blick auf den Dom.</p>
-        <div className="actions"><a className="button primary" href="/form">Tisch reservieren</a><a className="button ghost" href="/speisekarte">Speisekarte ansehen</a></div>
-        <div className="hero-trust"><span>Frische Pasta</span><span>Fisch & Meeresfrüchte</span><span>Terrasse am Dom</span></div>
+        <p className="eyebrow dark">Ristorante Amalfi · Dinkelsbühl</p>
+        <h1>Ein Stück Italien.<br/><em>Mitten in der Altstadt.</em></h1>
+        <p>Frische Pasta, mediterrane Spezialitäten und italienische Gastlichkeit – mit Blick auf das Münster St. Georg.</p>
+        <div className="actions"><a className="button primary" href="/form">Tisch reservieren ↗</a><a className="button ghost" href="/speisekarte">Speisekarte ansehen</a></div>
+        <div className="hero-trust"><span>Frische Küche</span><span>Italienische Weine</span><span>Terrasse am Dom</span></div>
       </div>
+      <div className="hero-photo"><img src="/images/hero.webp" alt="Ristorante Amalfi" fetchPriority="high"/><div className="hero-photo-caption"><span>La dolce vita</span><small>In Dinkelsbühl</small></div></div>
     </section>
-
     <section className="quick-info wrap">
       <div><Icon>⌖</Icon><span><b>Mitten in der Altstadt</b>Segringer Straße 54</span></div>
       <div><Icon>◷</Icon><span><b>Heute einen Tisch sichern</b>Reservierung in wenigen Schritten</span></div>
@@ -76,6 +74,8 @@ function Home() {
       </div>
     </section>
 
+    <Seasonal />
+    <section className="gallery-teaser wrap"><p className="eyebrow dark">Einblicke</p><h2>Momente im Amalfi.</h2><div className="gallery-teaser-grid">{["gallery-03.webp","gallery-29.jpg","gallery-32.jpg"].map((name)=><a href="/galerie" key={name}><img src={"/images/"+name} loading="lazy" alt="Einblick ins Amalfi"/></a>)}</div><a className="text-link" href="/galerie">Alle Fotos ansehen ↗</a></section>
     <section className="hours-section">
       <div className="wrap hours-grid">
         <div><p className="eyebrow">Öffnungszeiten</p><h2>Zeit für einen Abend wie in Italien.</h2><p>Alle Speisen werden frisch zubereitet. Daher bitten wir um Verständnis, wenn es gelegentlich etwas länger dauert.</p><a className="button light" href="/form">Jetzt reservieren</a></div>
@@ -167,6 +167,7 @@ function OrderCheckout({ items, onClose, onSuccess }) {
   const [busy, setBusy] = useState(false);
   const submit = async (event) => {
     event.preventDefault();
+    if (!PUBLIC_REQUESTS_ENABLED) { setStatus("Designvorschau: Es wurde keine Bestellung übermittelt."); return; }
     setBusy(true);
     setStatus("");
     const form = new FormData(event.currentTarget);
@@ -197,7 +198,7 @@ function OrderCheckout({ items, onClose, onSuccess }) {
   return <div className="checkout-backdrop" role="dialog" aria-modal="true" aria-label="Bestellung abschließen">
     <section className="checkout-panel">
       <button className="checkout-close" type="button" onClick={onClose} aria-label="Fenster schließen">×</button>
-      <p className="eyebrow dark">Ihre Bestellung</p><h2>Abholung anfragen</h2>
+      <p className="eyebrow dark">Ihre Bestellung</p><h2>Abholung anfragen</h2>{!PUBLIC_REQUESTS_ENABLED && <p className="preview-notice">Designvorschau – keine Anfrage wird versendet.</p>}
       <div className="checkout-lines">{items.map((item, index) => <div key={`${item.name}-${index}`}><span>{item.quantity}× {item.name}</span><b>{item.price}</b></div>)}</div>
       {status ? <div className="checkout-result"><p>{status}</p><button className="button primary full" type="button" onClick={onClose}>Schließen</button></div> :
         <form onSubmit={submit}>
@@ -221,24 +222,24 @@ function MenuPage() {
   const [cart, setCart] = useState({});
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const categories = menu.map(s => s.title);
-  const visible = menu.filter(s => active === "Alle" || s.title === active).map(section => ({...section, entries: section.entries.filter(e => e.type !== "item" || `${e.name} ${e.description}`.toLowerCase().includes(query.toLowerCase()))})).filter(s => s.entries.some(e => e.type === "item"));
+  const visible = menu.filter(s => active === "Alle" || s.title === active).map(section => ({...section, entries: section.entries.map((entry, originalIndex) => ({...entry, originalIndex})).filter(e => e.type !== "item" || `${e.name} ${e.description}`.toLowerCase().includes(query.toLowerCase()))})).filter(s => s.entries.some(e => e.type === "item"));
   const cartItems = useMemo(() => Object.values(cart).filter(x => x.quantity > 0), [cart]);
   const count = cartItems.reduce((n, x) => n + x.quantity, 0);
+  const total = cartItems.reduce((n,x)=>n+x.quantity*(Number.parseFloat(x.price.replace(",","."))||0),0).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
   const change = (key, item, section, delta) => {
-    const quantity = Math.max(0, (cart[key]?.quantity || 0) + delta);
-    setCart({...cart, [key]: {...item, section, quantity}});
+    setCart(previous => ({...previous, [key]: {...item, section, quantity: Math.max(0, (previous[key]?.quantity || 0) + delta)}}));
   };
   return <Shell>
     <section className="page-hero menu-hero"><div><p className="eyebrow">Von Aperitif bis Dolci</p><h1>Unsere Speisekarte</h1><p>Italienische Klassiker, frische Pasta, frischer Fisch und frische Meeresfrüchte.</p></div></section>
     <section className="menu-tools wrap" id="bestellen"><div className="category-scroll"><button className={active === "Alle" ? "active" : ""} onClick={() => setActive("Alle")}>Alle</button>{categories.map(c => <button key={c} className={active === c ? "active" : ""} onClick={() => setActive(c)}>{c}</button>)}</div><label className="search"><span>⌕</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Gericht suchen …" /></label></section>
     <section className="menu-layout wrap">
-      <div className="menu-list">{visible.map(section => <article className="menu-category" key={section.title}><div className="category-title"><span>{section.title}</span></div>{section.entries.map((entry, i) => {
+      <div className="menu-list">{visible.length === 0 && <p className="empty-menu">Keine passenden Gerichte gefunden.</p>}{visible.map(section => <article className="menu-category" key={section.title}><div className="category-title"><span>{section.title}</span></div>{section.entries.map((entry, i) => {
         if (entry.type === "subtitle") return <div className="menu-subtitle" key={i}><h3>{entry.name}</h3>{entry.description && <p>{entry.description}</p>}</div>;
         if (entry.type === "note") return <p className="menu-note" key={i}>{entry.text}</p>;
-        const key = `${section.title}-${i}-${entry.name}`; const qty = cart[key]?.quantity || 0;
+        const key = `${section.title}-${entry.originalIndex}-${entry.name}`; const qty = cart[key]?.quantity || 0;
         return <div className="dish-row" key={key}><div className="dish-copy"><div className="dish-name"><h3>{entry.name}</h3><b>{entry.price}</b></div>{entry.description && <p>{entry.description}</p>}</div><div className="stepper"><button type="button" onClick={() => change(key, entry, section.title, -1)} aria-label={`${entry.name} entfernen`}>−</button><span>{qty}</span><button type="button" onClick={() => change(key, entry, section.title, 1)} aria-label={`${entry.name} hinzufügen`}>+</button></div></div>;
       })}</article>)}</div>
-      <aside className="cart"><span className="badge">Direkt & unkompliziert</span><h2>Ihre Auswahl</h2>{cartItems.length ? <><div className="cart-lines">{cartItems.map((x,i)=><div key={i}><span>{x.quantity}× {x.name}</span><b>{x.price}</b></div>)}</div><button className="button primary full" onClick={() => setCheckoutOpen(true)}>Bestellung abschließen</button><button className="clear" onClick={() => setCart({})}>Auswahl löschen</button></> : <><p>Wählen Sie Gerichte mit <b>+</b>. Anschließend geben Sie Ihre Kontaktdaten und die gewünschte Abholzeit ein.</p><p className="small">Sie erhalten eine Bestätigung per E-Mail.</p></>}<a className="cart-phone" href={`tel:${PHONE}`}>Oder telefonisch: 09851 53535</a></aside>
+      <aside className="cart"><span className="badge">Direkt & unkompliziert</span><h2>Ihre Auswahl</h2>{cartItems.length ? <><div className="cart-lines">{cartItems.map((x,i)=><div key={i}><span>{x.quantity}× {x.name}</span><b>{x.price}</b></div>)}</div><div className="cart-total"><span>Gesamtsumme</span><b>{total}</b></div><button className="button primary full" onClick={() => setCheckoutOpen(true)}>Bestellung abschließen</button><button className="clear" onClick={() => setCart({})}>Auswahl löschen</button></> : <><p>Wählen Sie Gerichte mit <b>+</b>. Anschließend geben Sie Ihre Kontaktdaten und die gewünschte Abholzeit ein.</p><p className="small">Sie erhalten eine Bestätigung per E-Mail.</p></>}<a className="cart-phone" href={`tel:${PHONE}`}>Oder telefonisch: 09851 53535</a></aside>
     </section>
     {count > 0 && <button className="mobile-cart" onClick={() => setCheckoutOpen(true)}>Bestellung abschließen <span>{count}</span></button>}
     {checkoutOpen && <OrderCheckout items={cartItems} onClose={() => setCheckoutOpen(false)} onSuccess={() => setCart({})} />}
@@ -250,6 +251,7 @@ function ReservationPage() {
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
+    if (!PUBLIC_REQUESTS_ENABLED) { setStatus("Designvorschau: Es wurde keine Reservierung übermittelt."); return; }
     const formElement = e.currentTarget;
     const f = new FormData(formElement);
     setBusy(true);
@@ -281,7 +283,7 @@ function ReservationPage() {
       setBusy(false);
     }
   };
-  return <Shell><section className="page-hero reserve-hero"><div><p className="eyebrow">Ihr Tisch wartet</p><h1>Tisch reservieren</h1><p>Senden Sie uns Ihre Anfrage – wir bestätigen sie persönlich.</p></div></section><section className="reservation wrap"><div className="reservation-copy"><p className="eyebrow dark">Buona sera</p><h2>Freuen Sie sich auf einen schönen Abend.</h2><p>Füllen Sie das Formular aus. Ihre Anfrage wird sicher übermittelt und Sie erhalten automatisch eine Bestätigung per E-Mail.</p></div><form onSubmit={submit} className="reservation-form"><div className="field wide"><label>Name *</label><input name="name" required autoComplete="name" /></div><div className="field"><label>Telefon *</label><input name="phone" type="tel" required defaultValue="+49 " autoComplete="tel" /></div><div className="field"><label>E-Mail *</label><input name="email" type="email" required autoComplete="email" /></div><div className="field"><label>Datum *</label><input name="date" type="date" required min={new Date().toISOString().split("T")[0]} /></div><div className="field"><label>Uhrzeit *</label><input name="time" type="time" required /></div><div className="field wide"><label>Personen *</label><select name="people" required defaultValue="2">{[1,2,3,4,5,6,7,8,9,10].map(n=><option key={n}>{n}</option>)}<option value="11">Mehr als 10</option></select></div><div className="field wide"><label>Wünsche oder Hinweise</label><textarea name="note" rows="4" placeholder="Kinderstuhl, Allergien, besonderer Anlass …"></textarea></div><input className="form-honeypot" name="website" tabIndex="-1" autoComplete="off" aria-hidden="true" /><label className="consent wide"><input type="checkbox" required /><span>Ich habe die <a href="/datenschutzerklrung">Datenschutzerklärung</a> gelesen und stimme der Verarbeitung meiner Angaben zur Bearbeitung der Reservierung zu.</span></label><button className="button primary wide" type="submit" disabled={busy}>{busy ? "Wird gesendet …" : "Reservierungsanfrage senden"}</button>{status && <p className="form-status wide">{status}</p>}</form></section></Shell>;
+  return <Shell><section className="page-hero reserve-hero"><div><p className="eyebrow">Ihr Tisch wartet</p><h1>Tisch reservieren</h1><p>Senden Sie uns Ihre Anfrage – wir bestätigen sie persönlich.</p></div></section><section className="reservation wrap"><div className="reservation-copy"><p className="eyebrow dark">Buona sera</p><h2>Freuen Sie sich auf einen schönen Abend.</h2><p>Füllen Sie das Formular aus. Ihre Anfrage wird sicher übermittelt und Sie erhalten automatisch eine Bestätigung per E-Mail.</p></div><form onSubmit={submit} className="reservation-form">{!PUBLIC_REQUESTS_ENABLED && <p className="preview-notice wide">Designvorschau – keine Anfrage wird versendet.</p>}<div className="field wide"><label>Name *</label><input name="name" required autoComplete="name" /></div><div className="field"><label>Telefon *</label><input name="phone" type="tel" required defaultValue="+49 " autoComplete="tel" /></div><div className="field"><label>E-Mail *</label><input name="email" type="email" required autoComplete="email" /></div><div className="field"><label>Datum *</label><input name="date" type="date" required min={new Date().toISOString().split("T")[0]} /></div><div className="field"><label>Uhrzeit *</label><input name="time" type="time" required /></div><div className="field wide"><label>Personen *</label><select name="people" required defaultValue="2">{[1,2,3,4,5,6,7,8,9,10].map(n=><option key={n}>{n}</option>)}<option value="11">Mehr als 10</option></select></div><div className="field wide"><label>Wünsche oder Hinweise</label><textarea name="note" rows="4" placeholder="Kinderstuhl, Allergien, besonderer Anlass …"></textarea></div><input className="form-honeypot" name="website" tabIndex="-1" autoComplete="off" aria-hidden="true" /><label className="consent wide"><input type="checkbox" required /><span>Ich habe die <a href="/datenschutzerklrung">Datenschutzerklärung</a> gelesen und stimme der Verarbeitung meiner Angaben zur Bearbeitung der Reservierung zu.</span></label><button className="button primary wide" type="submit" disabled={busy}>{busy ? "Wird gesendet …" : "Reservierungsanfrage senden"}</button>{status && <p className="form-status wide">{status}</p>}</form></section></Shell>;
 }
 
 function LegalPage({ privacy = false }) {
