@@ -42,11 +42,24 @@ function Login({ onSession }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [recovery, setRecovery] = useState(false);
+  const [notice, setNotice] = useState("");
 
   const submit = async (event) => {
     event.preventDefault();
     setBusy(true);
     setError("");
+    setNotice("");
+    if (recovery) {
+      try {
+        const { error: recoveryError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/admin?reset=1` });
+        if (recoveryError) throw recoveryError;
+        setNotice("Wenn ein Konto mit dieser E-Mail-Adresse existiert, erhalten Sie einen Link zum Zurücksetzen des Passworts. Bitte prüfen Sie auch den Spam-Ordner.");
+      } catch (_) {
+        setError("Der Link konnte nicht gesendet werden. Bitte versuchen Sie es später erneut.");
+      } finally { setBusy(false); }
+      return;
+    }
     const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
     if (authError) return setError("E-Mail-Adresse oder Passwort ist nicht korrekt.");
@@ -58,13 +71,15 @@ function Login({ onSession }) {
       <section className="admin-login-card">
         <img src="/images/logo.png" alt="Ristorante Amalfi" />
         <p className="eyebrow dark">Geschützter Bereich</p>
-        <h1>Mitarbeiter-Anmeldung</h1>
-        <p>Bestellungen und Reservierungen sicher verwalten.</p>
+        <h1>{recovery ? "Passwort vergessen?" : "Mitarbeiter-Anmeldung"}</h1>
+        <p>{recovery ? "Geben Sie Ihre E-Mail-Adresse ein, um einen Link zum Zurücksetzen zu erhalten." : "Bestellungen und Reservierungen sicher verwalten."}</p>
         <form onSubmit={submit}>
           <label>E-Mail-Adresse<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="username" /></label>
-          <label>Passwort<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>
+          {!recovery && <label>Passwort<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>}
           {error && <p className="admin-error">{error}</p>}
-          <button className="button primary full" disabled={busy}>{busy ? "Anmeldung läuft …" : "Anmelden"}</button>
+          {notice && <p role="status" style={{padding:12,background:"#e9f1e5",color:"#173f40"}}>{notice}</p>}
+          <button className="button primary full" disabled={busy}>{busy ? "Bitte warten …" : recovery ? "Link senden" : "Anmelden"}</button>
+          <button type="button" disabled={busy} onClick={() => {setRecovery(v => !v);setError("");setNotice("");}} style={{display:"block",margin:"18px auto 0",background:"none",border:0,textDecoration:"underline",color:"#173f40",cursor:"pointer"}}>{recovery ? "Zurück zur Anmeldung" : "Passwort vergessen?"}</button>
         </form>
         <a href="/">Zur Restaurant-Website</a>
       </section>
@@ -95,9 +110,9 @@ function PasswordSetup({ onComplete }) {
     <main className="admin-login">
       <section className="admin-login-card">
         <img src="/images/logo.png" alt="Ristorante Amalfi" />
-        <p className="eyebrow dark">Einladung angenommen</p>
+        <p className="eyebrow dark">Geschützter Bereich</p>
         <h1>Passwort festlegen</h1>
-        <p>Wählen Sie ein sicheres Passwort für den Mitarbeiterbereich.</p>
+        <p>Wählen Sie ein neues, sicheres Passwort für den Mitarbeiterbereich.</p>
         <form onSubmit={submit}>
           <label>Neues Passwort<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength="10" autoComplete="new-password" /></label>
           <label>Passwort wiederholen<input type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} required minLength="10" autoComplete="new-password" /></label>
@@ -184,7 +199,7 @@ function Reservations({ rows, updateStatus, updating }) {
 export default function Admin({ inviteMode = false }) {
   const [session, setSession] = useState(null);
   const [checking, setChecking] = useState(true);
-  const [needsPassword, setNeedsPassword] = useState(inviteMode);
+  const [needsPassword, setNeedsPassword] = useState(inviteMode || new URLSearchParams(window.location.search).get("reset") === "1");
   const [tab, setTab] = useState("orders");
   const [orders, setOrders] = useState([]);
   const [reservations, setReservations] = useState([]);
@@ -202,7 +217,10 @@ export default function Admin({ inviteMode = false }) {
       setSession(data.session);
       setChecking(false);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
+    const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === "PASSWORD_RECOVERY") setNeedsPassword(true);
+      setSession(nextSession);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
