@@ -7,7 +7,7 @@ const mail=(v:unknown)=>{const s=clean(v,254).toLowerCase();return /^[^\s@]+@[^\
 const time=(v:string)=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v);
 const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
 const key=(s:string,n:string)=>JSON.stringify([s,n]);
-const items=new Map(catalog.map(x=>[key(x.section,x.name),x]));
+const items=new Map(catalog.map(x=>[x.catalogId,x]));
 const digest=async(s:string)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))).map(x=>x.toString(16).padStart(2,"0")).join("");
 const dateBerlin=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 async function sendMail(table:string,row:any){
@@ -70,7 +70,7 @@ Deno.serve(async req=>{
   if(table==="orders"){
    if(!Array.isArray(b.items)||!b.items.length||b.items.length>50||!time(clean(b.requestedTime,5)))return reply(400,{error:"Bitte wählen Sie Gerichte und eine gültige Abholzeit."});
    const list=[];let total=0,count=0;
-   for(const i of b.items){if(!i||typeof i!=="object")return reply(400,{error:"Ungültiges Gericht."});const item=items.get(key(clean(i.section,120),clean(i.name,300)));const quantity=Number(i.quantity);if(!item||!Number.isInteger(quantity)||quantity<1||quantity>30)return reply(400,{error:"Ungültiges Gericht oder Menge. Bitte laden Sie die Speisekarte neu."});count+=quantity;total+=item.cents*quantity;list.push({name:item.name,section:item.section,price:item.price,quantity});}
+   for(const i of b.items){if(!i||typeof i!=="object")return reply(400,{error:"Ungültiges Gericht."});const item=items.get(clean(i.catalogId,1500));const quantity=Number(i.quantity);if(!item||!Number.isInteger(quantity)||quantity<1||quantity>30)return reply(400,{error:"Ungültiges Gericht oder Menge. Bitte laden Sie die Speisekarte neu."});count+=quantity;total+=item.cents*quantity;list.push({name:item.name,section:item.section,price:item.price,quantity});}
    if(count>100)return reply(400,{error:"Bitte bestellen Sie größere Mengen telefonisch."});
    row={...row,order_number:"AM-"+(is_test?"TEST-":"")+dateBerlin().replaceAll("-","").slice(2)+"-"+crypto.randomUUID().slice(0,8).toUpperCase(),fulfillment:"pickup",requested_time:clean(b.requestedTime,5),items:list,total_cents:total};
   }else{

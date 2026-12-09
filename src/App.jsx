@@ -181,7 +181,7 @@ function OrderCheckout({ items, onClose, onSuccess }) {
       requestedTime: form.get("time"),
       comment: form.get("comment"),
       website: form.get("website"),
-      items: items.map((item) => ({ name: item.name, quantity: item.quantity, price: item.price, section: item.section })),
+      items: items.map((item) => ({ catalogId: item.catalogId, quantity: item.quantity })),
     };
     try {
       const response = await apiFetch("/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -201,7 +201,7 @@ function OrderCheckout({ items, onClose, onSuccess }) {
     <section className="checkout-panel">
       <button className="checkout-close" type="button" onClick={onClose} aria-label="Fenster schließen">×</button>
       <p className="eyebrow dark">Ihre Bestellung</p><h2>Abholung anfragen</h2>{demoMode && <p className="preview-notice">TESTMODUS – keine echte Bestellung oder Reservierung, keine E-Mails.</p>}{!PUBLIC_REQUESTS_ENABLED && <p className="preview-notice">Designvorschau – keine Anfrage wird versendet.</p>}
-      <div className="checkout-lines">{items.map((item, index) => <div key={`${item.name}-${index}`}><span>{item.quantity}× {item.name}</span><b>{item.price}</b></div>)}</div>
+      <div className="checkout-lines">{items.map((item, index) => <div key={`${item.name}-${index}`}><span>{item.quantity}× {item.orderName || item.name}</span><b>{item.price}</b></div>)}</div>
       {status ? <div className="checkout-result"><p>{status}</p><button className="button primary full" type="button" onClick={onClose}>Schließen</button></div> :
         <form onSubmit={submit}>
           <label>Name *<input name="name" required autoComplete="name" /></label>
@@ -241,7 +241,7 @@ function MenuPage() {
         const key = `${section.title}-${entry.originalIndex}-${entry.name}`; const qty = cart[key]?.quantity || 0;
         return <div className="dish-row" key={key}><div className="dish-copy"><div className="dish-name"><h3>{entry.name}</h3><b>{entry.price}</b></div>{entry.description && <p>{entry.description}</p>}</div><div className="stepper"><button type="button" onClick={() => change(key, entry, section.title, -1)} aria-label={`${entry.name} entfernen`}>−</button><span>{qty}</span><button type="button" disabled={entry.cents==null || qty>=30} onClick={() => change(key, entry, section.title, 1)} aria-label={`${entry.name} hinzufügen`}>+</button></div></div>;
       })}</article>)}</div>
-      <aside className="cart"><span className="badge">Direkt & unkompliziert</span><h2>Ihre Auswahl</h2>{cartItems.length ? <><div className="cart-lines">{cartItems.map((x,i)=><div key={i}><span>{x.quantity}× {x.name}</span><b>{x.price}</b></div>)}</div><div className="cart-total"><span>Gesamtsumme</span><b>{total}</b></div><button className="button primary full" onClick={() => setCheckoutOpen(true)}>Bestellung abschließen</button><button className="clear" onClick={() => setCart({})}>Auswahl löschen</button></> : <><p>Wählen Sie Gerichte mit <b>+</b>. Anschließend geben Sie Ihre Kontaktdaten und die gewünschte Abholzeit ein.</p><p className="small">Sie erhalten eine Bestätigung per E-Mail.</p></>}<a className="cart-phone" href={`tel:${PHONE}`}>Oder telefonisch: 09851 53535</a></aside>
+      <aside className="cart"><span className="badge">Direkt & unkompliziert</span><h2>Ihre Auswahl</h2>{cartItems.length ? <><div className="cart-lines">{cartItems.map((x,i)=><div key={i}><span>{x.quantity}× {x.orderName || x.name}</span><b>{x.price}</b></div>)}</div><div className="cart-total"><span>Gesamtsumme</span><b>{total}</b></div><button className="button primary full" onClick={() => setCheckoutOpen(true)}>Bestellung abschließen</button><button className="clear" onClick={() => setCart({})}>Auswahl löschen</button></> : <><p>Wählen Sie Gerichte mit <b>+</b>. Anschließend geben Sie Ihre Kontaktdaten und die gewünschte Abholzeit ein.</p><p className="small">Sie erhalten eine Bestätigung per E-Mail.</p></>}<a className="cart-phone" href={`tel:${PHONE}`}>Oder telefonisch: 09851 53535</a></aside>
     </section>
     {count > 0 && <button className="mobile-cart" onClick={() => setCheckoutOpen(true)}>Bestellung abschließen <span>{count}</span></button>}
     {checkoutOpen && <OrderCheckout items={cartItems} onClose={() => setCheckoutOpen(false)} onSuccess={() => setCart({})} />}
