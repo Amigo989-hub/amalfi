@@ -1,0 +1,46 @@
+name: Import Amalfi video
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - preview/amalfi-redesign
+    paths:
+      - .github/workflows/import-amalfi-video.yml
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: preview/amalfi-redesign
+      - name: Copy existing restaurant video
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p public/videos
+          curl --fail --location --retry 1 --max-time 120 --max-filesize 90000000 'https://static.tildacdn.net/vide6366-6230-4632-b963-303662613331/9e1c0f7d-840a-4de9-a.mp4' -o public/videos/parmesan.mp4
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("public/videos/parmesan.mp4")
+          assert 1000 < p.stat().st_size < 90000000, "Video file size invalid"
+          with p.open("rb") as f:
+              assert b"ftyp" in f.read(64), "Not an MP4"
+          s=Path("src/Seasonal.jsx")
+          original="https://static.tildacdn.net/vide6366-6230-4632-b963-303662613331/9e1c0f7d-840a-4de9-a.mp4"
+          code=s.read_text(encoding="utf-8")
+          if original in code:
+              s.write_text(code.replace(original,"/videos/parmesan.mp4"),encoding="utf-8")
+          else:
+              assert "/videos/parmesan.mp4" in code, "Expected source video not found"
+          print("Validated MP4 bytes:",p.stat().st_size)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/videos/parmesan.mp4 src/Seasonal.jsx
+          if ! git diff --cached --quiet; then
+            git commit -m "Host Amalfi Parmesan video locally"
+            git push origin HEAD:preview/amalfi-redesign
+          fi
