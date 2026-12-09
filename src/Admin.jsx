@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase.js";
+import {apiFetch} from "./api-client.js";
 
 const ORDER_STATUSES = [
   ["new", "Neu"],
@@ -24,7 +25,7 @@ const formatDateTime = (value) =>
   }).format(new Date(value));
 
 const api = async (path, token, options = {}) => {
-  const response = await fetch(path, {
+  const response = await apiFetch(path, {
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -149,7 +150,7 @@ function Orders({ rows, updateStatus, updating }) {
       {rows.map((order) => (
         <article className={`admin-card ${order.status === "new" ? "is-new" : ""}`} key={order.id}>
           <header>
-            <div><span className="record-number">{order.order_number}</span><h2>{order.customer_name}</h2></div>
+            <div><span className="record-number">{order.order_number}{order.is_test && " · TEST"}</span><h2>{order.customer_name}</h2></div>
             <time>{formatDateTime(order.created_at)}</time>
           </header>
           <div className="record-contact">
@@ -177,7 +178,7 @@ function Reservations({ rows, updateStatus, updating }) {
       {rows.map((reservation) => (
         <article className={`admin-card ${reservation.status === "new" ? "is-new" : ""}`} key={reservation.id}>
           <header>
-            <div><span className="record-number">Reservierung</span><h2>{reservation.customer_name}</h2></div>
+            <div><span className="record-number">{reservation.is_test ? "TEST · Reservierung" : "Reservierung"}</span><h2>{reservation.customer_name}</h2></div>
             <time>{formatDateTime(reservation.created_at)}</time>
           </header>
           <div className="reservation-key">
@@ -206,7 +207,8 @@ export default function Admin({ inviteMode = false }) {
   const [error, setError] = useState("");
   const [updating, setUpdating] = useState("");
   const [sound, setSound] = useState(false);
-  const knownNew = useRef(new Set());
+  const knownNew = useRef(null);
+  const audio = useRef(null);
 
   useEffect(() => {
     if (!supabase) {
@@ -224,50 +226,52 @@ export default function Admin({ inviteMode = false }) {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  const beep = useCallback(() => {
-    if (!sound) return;
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    const context = new AudioContext();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.frequency.value = 720;
-    gain.gain.setValueAtTime(0.12, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.4);
-    oscillator.connect(gain).connect(context.destination);
-    oscillator.start();
-    oscillator.stop(context.currentTime + 0.4);
-  }, [sound]);
+  const playSound = useCallback(async () => {
+    try {
+      const Context=window.AudioContext||window.webkitAudioContext;
+      if(!Context)return;
+      const ctx=audio.current||(audio.current=new Context());
+      if(ctx.state==="suspended")await ctx.resume();
+      const oscillator=ctx.createOscillator(),gain=ctx.createGain();
+      oscillator.frequency.value=720;
+      gain.gain.setValueAtTime(.12,ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.4);
+      oscillator.connect(gain);gain.connect(ctx.destination);
+      oscillator.start();oscillator.stop(ctx.currentTime+.4);
+    } catch { setError("Ton konnte nicht aktiviert werden. Bitte erneut einschalten."); }
+  }, []);
+  const beep=useCallback(()=>{if(sound)void playSound();},[sound,playSound]);
+  const toggleSound=()=>{if(!sound)void playSound();setSound(v=>!v);};
 
   const load = useCallback(async (quiet = false) => {
     if (!session) return;
     try {
       const [ordersData, reservationsData] = await Promise.all([
-        api("/api/admin/orders", session.access_token),
-        api("/api/admin/reservations", session.access_token),
+        api("/admin/orders", session.access_token),
+        api("/admin/reservations", session.access_token),
       ]);
       const newIds = [...ordersData.orders, ...reservationsData.reservations].filter((row) => row.status === "new").map((row) => row.id);
-      if (knownNew.current.size && newIds.some((id) => !knownNew.current.has(id))) beep();
+      if (knownNew.current !== null && newIds.some((id) => !knownNew.current.has(id))) beep();
       knownNew.current = new Set(newIds);
       setOrders(ordersData.orders);
       setReservations(reservationsData.reservations);
       setError("");
     } catch (loadError) {
-      if (!quiet) setError(loadError.message);
+      setError(loadError.message);
     }
   }, [session, beep]);
 
   useEffect(() => {
-    if (!session) return undefined;
+    if (!session || needsPassword) return undefined;
     load();
     const timer = window.setInterval(() => load(true), 12000);
     return () => window.clearInterval(timer);
-  }, [session, load]);
+  }, [session, load, needsPassword]);
 
   const updateStatus = async (type, id, status) => {
     setUpdating(id);
     try {
-      await api(`/api/admin/${type}`, session.access_token, { method: "PATCH", body: JSON.stringify({ id, status }) });
+      await api(`/admin/${type}`, session.access_token, { method: "PATCH", body: JSON.stringify({ id, status }) });
       await load(true);
     } catch (updateError) {
       setError(updateError.message);
@@ -289,7 +293,7 @@ export default function Admin({ inviteMode = false }) {
       <header className="admin-header">
         <div><img src="/images/logo.png" alt="" /><span>Restaurant-Übersicht</span></div>
         <div>
-          <button className={sound ? "sound-on" : ""} type="button" onClick={() => setSound((value) => !value)}>Ton {sound ? "an" : "aus"}</button>
+          <button className={sound ? "sound-on" : ""} type="button" onClick={toggleSound}>Ton {sound ? "an" : "aus"}</button>
           <button type="button" onClick={() => supabase.auth.signOut()}>Abmelden</button>
         </div>
       </header>

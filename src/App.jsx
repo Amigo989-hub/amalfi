@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
-import menu from "./data/menu.json";
+import rawMenu from "./data/menu.json";
+import { apiFetch, publicEnabled, demoMode, menuVariants } from "./api-client.js";
+const menu = menuVariants(rawMenu);
 import Admin from "./Admin.jsx";
 import Seasonal from "./Seasonal.jsx";
-const PUBLIC_REQUESTS_ENABLED = false;
+const PUBLIC_REQUESTS_ENABLED = publicEnabled;
 
 const PHONE = "+49985153535";
 const WHATSAPP = "4915151163930";
@@ -182,12 +184,12 @@ function OrderCheckout({ items, onClose, onSuccess }) {
       items: items.map((item) => ({ name: item.name, quantity: item.quantity, price: item.price, section: item.section })),
     };
     try {
-      const response = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const response = await apiFetch("/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Die Bestellung konnte nicht gesendet werden.");
-      setStatus(result.emailSent
+      setStatus(result.isTest ? `TEST: Bestellung ${result.orderNumber} wurde gespeichert. Keine echte Bestellung, keine E-Mail.` : result.emailSent
         ? `Vielen Dank! Ihre Bestellung ${result.orderNumber} wurde übermittelt. Eine Bestätigung wurde an Ihre E-Mail-Adresse gesendet.`
-        : `Vielen Dank! Ihre Bestellung ${result.orderNumber} wurde sicher übermittelt. Falls die E-Mail etwas später ankommt, ist Ihre Anfrage trotzdem gespeichert.`);
+        : `Vielen Dank! Ihre Bestellung ${result.orderNumber} wurde sicher übermittelt. Eine E-Mail konnte nicht bestätigt werden. Ihre Anfrage ist gespeichert.`);
       onSuccess();
     } catch (error) {
       setStatus(error.message);
@@ -198,7 +200,7 @@ function OrderCheckout({ items, onClose, onSuccess }) {
   return <div className="checkout-backdrop" role="dialog" aria-modal="true" aria-label="Bestellung abschließen">
     <section className="checkout-panel">
       <button className="checkout-close" type="button" onClick={onClose} aria-label="Fenster schließen">×</button>
-      <p className="eyebrow dark">Ihre Bestellung</p><h2>Abholung anfragen</h2>{!PUBLIC_REQUESTS_ENABLED && <p className="preview-notice">Designvorschau – keine Anfrage wird versendet.</p>}
+      <p className="eyebrow dark">Ihre Bestellung</p><h2>Abholung anfragen</h2>{demoMode && <p className="preview-notice">TESTMODUS – keine echte Bestellung oder Reservierung, keine E-Mails.</p>}{!PUBLIC_REQUESTS_ENABLED && <p className="preview-notice">Designvorschau – keine Anfrage wird versendet.</p>}
       <div className="checkout-lines">{items.map((item, index) => <div key={`${item.name}-${index}`}><span>{item.quantity}× {item.name}</span><b>{item.price}</b></div>)}</div>
       {status ? <div className="checkout-result"><p>{status}</p><button className="button primary full" type="button" onClick={onClose}>Schließen</button></div> :
         <form onSubmit={submit}>
@@ -225,9 +227,9 @@ function MenuPage() {
   const visible = menu.filter(s => active === "Alle" || s.title === active).map(section => ({...section, entries: section.entries.map((entry, originalIndex) => ({...entry, originalIndex})).filter(e => e.type !== "item" || `${e.name} ${e.description}`.toLowerCase().includes(query.toLowerCase()))})).filter(s => s.entries.some(e => e.type === "item"));
   const cartItems = useMemo(() => Object.values(cart).filter(x => x.quantity > 0), [cart]);
   const count = cartItems.reduce((n, x) => n + x.quantity, 0);
-  const total = cartItems.reduce((n,x)=>n+x.quantity*(Number.parseFloat(x.price.replace(",","."))||0),0).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+  const total = cartItems.reduce((n,x)=>n+x.quantity*((x.cents||0)/100),0).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
   const change = (key, item, section, delta) => {
-    setCart(previous => ({...previous, [key]: {...item, section, quantity: Math.max(0, (previous[key]?.quantity || 0) + delta)}}));
+    setCart(previous => ({...previous, [key]: {...item, section, quantity: Math.max(0, Math.min(30, (previous[key]?.quantity || 0) + delta))}}));
   };
   return <Shell>
     <section className="page-hero menu-hero"><div><p className="eyebrow">Von Aperitif bis Dolci</p><h1>Unsere Speisekarte</h1><p>Italienische Klassiker, frische Pasta, frischer Fisch und frische Meeresfrüchte.</p></div></section>
@@ -237,7 +239,7 @@ function MenuPage() {
         if (entry.type === "subtitle") return <div className="menu-subtitle" key={i}><h3>{entry.name}</h3>{entry.description && <p>{entry.description}</p>}</div>;
         if (entry.type === "note") return <p className="menu-note" key={i}>{entry.text}</p>;
         const key = `${section.title}-${entry.originalIndex}-${entry.name}`; const qty = cart[key]?.quantity || 0;
-        return <div className="dish-row" key={key}><div className="dish-copy"><div className="dish-name"><h3>{entry.name}</h3><b>{entry.price}</b></div>{entry.description && <p>{entry.description}</p>}</div><div className="stepper"><button type="button" onClick={() => change(key, entry, section.title, -1)} aria-label={`${entry.name} entfernen`}>−</button><span>{qty}</span><button type="button" onClick={() => change(key, entry, section.title, 1)} aria-label={`${entry.name} hinzufügen`}>+</button></div></div>;
+        return <div className="dish-row" key={key}><div className="dish-copy"><div className="dish-name"><h3>{entry.name}</h3><b>{entry.price}</b></div>{entry.description && <p>{entry.description}</p>}</div><div className="stepper"><button type="button" onClick={() => change(key, entry, section.title, -1)} aria-label={`${entry.name} entfernen`}>−</button><span>{qty}</span><button type="button" disabled={entry.cents==null || qty>=30} onClick={() => change(key, entry, section.title, 1)} aria-label={`${entry.name} hinzufügen`}>+</button></div></div>;
       })}</article>)}</div>
       <aside className="cart"><span className="badge">Direkt & unkompliziert</span><h2>Ihre Auswahl</h2>{cartItems.length ? <><div className="cart-lines">{cartItems.map((x,i)=><div key={i}><span>{x.quantity}× {x.name}</span><b>{x.price}</b></div>)}</div><div className="cart-total"><span>Gesamtsumme</span><b>{total}</b></div><button className="button primary full" onClick={() => setCheckoutOpen(true)}>Bestellung abschließen</button><button className="clear" onClick={() => setCart({})}>Auswahl löschen</button></> : <><p>Wählen Sie Gerichte mit <b>+</b>. Anschließend geben Sie Ihre Kontaktdaten und die gewünschte Abholzeit ein.</p><p className="small">Sie erhalten eine Bestätigung per E-Mail.</p></>}<a className="cart-phone" href={`tel:${PHONE}`}>Oder telefonisch: 09851 53535</a></aside>
     </section>
@@ -257,7 +259,7 @@ function ReservationPage() {
     setBusy(true);
     setStatus("");
     try {
-      const response = await fetch("/api/reservations", {
+      const response = await apiFetch("/reservations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -273,9 +275,9 @@ function ReservationPage() {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Die Reservierung konnte nicht gesendet werden.");
-      setStatus(result.emailSent
+      setStatus(result.isTest ? "TEST: Reservierungsanfrage wurde gespeichert. Keine echte Reservierung, keine E-Mail." : result.emailSent
         ? "Vielen Dank! Ihre Reservierungsanfrage wurde übermittelt. Sie erhalten eine Bestätigung per E-Mail. Die Reservierung ist nach Bestätigung durch das Restaurant verbindlich."
-        : "Vielen Dank! Ihre Reservierungsanfrage wurde sicher gespeichert. Falls die E-Mail etwas später ankommt, ist Ihre Anfrage trotzdem beim Restaurant eingegangen.");
+        : "Vielen Dank! Ihre Reservierungsanfrage wurde sicher gespeichert. Eine E-Mail konnte nicht bestätigt werden. Ihre Anfrage ist gespeichert.");
       formElement.reset();
     } catch (error) {
       setStatus(error.message);
@@ -283,7 +285,7 @@ function ReservationPage() {
       setBusy(false);
     }
   };
-  return <Shell><section className="page-hero reserve-hero"><div><p className="eyebrow">Ihr Tisch wartet</p><h1>Tisch reservieren</h1><p>Senden Sie uns Ihre Anfrage – wir bestätigen sie persönlich.</p></div></section><section className="reservation wrap"><div className="reservation-copy"><p className="eyebrow dark">Buona sera</p><h2>Freuen Sie sich auf einen schönen Abend.</h2><p>Füllen Sie das Formular aus. Ihre Anfrage wird sicher übermittelt und Sie erhalten automatisch eine Bestätigung per E-Mail.</p></div><form onSubmit={submit} className="reservation-form">{!PUBLIC_REQUESTS_ENABLED && <p className="preview-notice wide">Designvorschau – keine Anfrage wird versendet.</p>}<div className="field wide"><label>Name *</label><input name="name" required autoComplete="name" /></div><div className="field"><label>Telefon *</label><input name="phone" type="tel" required defaultValue="+49 " autoComplete="tel" /></div><div className="field"><label>E-Mail *</label><input name="email" type="email" required autoComplete="email" /></div><div className="field"><label>Datum *</label><input name="date" type="date" required min={new Date().toISOString().split("T")[0]} /></div><div className="field"><label>Uhrzeit *</label><input name="time" type="time" required /></div><div className="field wide"><label>Personen *</label><select name="people" required defaultValue="2">{[1,2,3,4,5,6,7,8,9,10].map(n=><option key={n}>{n}</option>)}<option value="11">Mehr als 10</option></select></div><div className="field wide"><label>Wünsche oder Hinweise</label><textarea name="note" rows="4" placeholder="Kinderstuhl, Allergien, besonderer Anlass …"></textarea></div><input className="form-honeypot" name="website" tabIndex="-1" autoComplete="off" aria-hidden="true" /><label className="consent wide"><input type="checkbox" required /><span>Ich habe die <a href="/datenschutzerklrung">Datenschutzerklärung</a> gelesen und stimme der Verarbeitung meiner Angaben zur Bearbeitung der Reservierung zu.</span></label><button className="button primary wide" type="submit" disabled={busy}>{busy ? "Wird gesendet …" : "Reservierungsanfrage senden"}</button>{status && <p className="form-status wide">{status}</p>}</form></section></Shell>;
+  return <Shell><section className="page-hero reserve-hero"><div><p className="eyebrow">Ihr Tisch wartet</p><h1>Tisch reservieren</h1><p>Senden Sie uns Ihre Anfrage – wir bestätigen sie persönlich.</p></div></section><section className="reservation wrap"><div className="reservation-copy"><p className="eyebrow dark">Buona sera</p><h2>Freuen Sie sich auf einen schönen Abend.</h2><p>Füllen Sie das Formular aus. Ihre Anfrage wird sicher übermittelt und Sie erhalten automatisch eine Bestätigung per E-Mail.</p></div><form onSubmit={submit} className="reservation-form">{demoMode && <p className="preview-notice">TESTMODUS – keine echte Bestellung oder Reservierung, keine E-Mails.</p>}{!PUBLIC_REQUESTS_ENABLED && <p className="preview-notice wide">Designvorschau – keine Anfrage wird versendet.</p>}<div className="field wide"><label>Name *</label><input name="name" required autoComplete="name" /></div><div className="field"><label>Telefon *</label><input name="phone" type="tel" required defaultValue="+49 " autoComplete="tel" /></div><div className="field"><label>E-Mail *</label><input name="email" type="email" required autoComplete="email" /></div><div className="field"><label>Datum *</label><input name="date" type="date" required min={new Date().toISOString().split("T")[0]} /></div><div className="field"><label>Uhrzeit *</label><input name="time" type="time" required /></div><div className="field wide"><label>Personen *</label><select name="people" required defaultValue="2">{[1,2,3,4,5,6,7,8,9,10].map(n=><option key={n}>{n}</option>)}<option value="11">Mehr als 10</option></select></div><div className="field wide"><label>Wünsche oder Hinweise</label><textarea name="note" rows="4" placeholder="Kinderstuhl, Allergien, besonderer Anlass …"></textarea></div><input className="form-honeypot" name="website" tabIndex="-1" autoComplete="off" aria-hidden="true" /><label className="consent wide"><input type="checkbox" required /><span>Ich habe die <a href="/datenschutzerklrung">Datenschutzerklärung</a> gelesen und stimme der Verarbeitung meiner Angaben zur Bearbeitung der Reservierung zu.</span></label><button className="button primary wide" type="submit" disabled={busy}>{busy ? "Wird gesendet …" : "Reservierungsanfrage senden"}</button>{status && <p className="form-status wide">{status}</p>}</form></section></Shell>;
 }
 
 function LegalPage({ privacy = false }) {
@@ -339,11 +341,11 @@ export default function App() {
 function PrivacyWithBookings() { return <div className="legal-copy">
   <p><b>Stand: 25. Juli 2026</b></p>
   <h2>Verantwortlicher</h2><p>Ristorante Amalfi<br />Inhaber: Vincenzo Bruno<br />Segringer Straße 54<br />91550 Dinkelsbühl<br />Deutschland</p><p>E-Mail: <a href={`mailto:${EMAIL}`}>{EMAIL}</a><br />Telefon: 09851 53535</p>
-  <h2>Hosting</h2><p>Diese Website wird über Vercel Inc., 340 S Lemon Ave #4133, Walnut, CA 91789, USA, bereitgestellt. Dabei werden technisch notwendige Verbindungs- und Protokolldaten verarbeitet, um die Website sicher und zuverlässig auszuliefern. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.</p>
+  <h2>Hosting</h2><p>Diese Website wird über Render (Render Services, Inc., USA) bereitgestellt. Dabei werden technisch notwendige Verbindungs- und Protokolldaten verarbeitet, um die Website sicher und zuverlässig auszuliefern. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.</p>
   <h2>Bestellungen und Reservierungen</h2><p>Wenn Sie eine Bestellung oder Reservierungsanfrage senden, verarbeiten wir die von Ihnen angegebenen Stamm-, Kontakt- und Inhaltsdaten. Dazu gehören insbesondere Name, Telefonnummer, E-Mail-Adresse, bestellte Gerichte beziehungsweise Reservierungsdatum, Uhrzeit, Gästezahl und freiwillige Hinweise. Die Verarbeitung erfolgt zur Bearbeitung Ihrer Anfrage und zur Durchführung vorvertraglicher Maßnahmen auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO.</p>
   <h2>Datenbank und Mitarbeiterbereich</h2><p>Zur Speicherung und Verwaltung der Anfragen verwenden wir Supabase, Inc., USA. Die Daten sind nicht öffentlich zugänglich und werden ausschließlich über geschützte Serverzugriffe sowie den autorisierten Mitarbeiterbereich verarbeitet. Wir löschen die Angaben, sobald sie für die Bearbeitung nicht mehr benötigt werden und keine gesetzlichen Aufbewahrungspflichten entgegenstehen.</p>
   <h2>E-Mail-Bestätigungen</h2><p>Für den Versand von Eingangsbestätigungen und internen Benachrichtigungen verwenden wir Resend. Dabei werden insbesondere E-Mail-Adresse, Name und die zur Bestätigung erforderlichen Anfrageinformationen verarbeitet. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</p>
-  <h2>Datenübermittlung in Drittländer</h2><p>Bei Vercel, Supabase und Resend kann eine Verarbeitung in den USA stattfinden. Eine Übermittlung erfolgt nur unter Beachtung der gesetzlichen Voraussetzungen, insbesondere auf Grundlage eines Angemessenheitsbeschlusses oder geeigneter Garantien wie den Standardvertragsklauseln der Europäischen Kommission.</p>
+  <h2>Datenübermittlung in Drittländer</h2><p>Bei Render, Supabase und Resend kann eine Verarbeitung in den USA stattfinden. Eine Übermittlung erfolgt nur unter Beachtung der gesetzlichen Voraussetzungen, insbesondere auf Grundlage eines Angemessenheitsbeschlusses oder geeigneter Garantien wie den Standardvertragsklauseln der Europäischen Kommission.</p>
   <h2>Cookies und Analyse</h2><p>Die öffentliche Restaurant-Website setzt keine Analyse- oder Marketingdienste ein. Im geschützten Mitarbeiterbereich speichert Supabase technisch erforderliche Anmeldeinformationen im Browser, damit Mitarbeiter angemeldet bleiben können.</p>
   <h2>Ihre Rechte</h2><p>Sie haben im Rahmen der gesetzlichen Voraussetzungen das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Außerdem können Sie sich bei einer Datenschutzaufsichtsbehörde beschweren.</p>
   <h2>Sicherheit</h2><p>Die Übertragung erfolgt verschlüsselt über HTTPS. Zugriffe auf gespeicherte Bestellungen und Reservierungen sind auf autorisierte Mitarbeiter beschränkt.</p>
