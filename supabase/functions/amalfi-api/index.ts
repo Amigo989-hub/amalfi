@@ -36,6 +36,21 @@ Deno.serve(async req=>{
    if(authError||!auth.user)return reply(401,{error:"Bitte erneut anmelden."});
    const {data:staff,error:staffError}=await db.from("staff_users").select("active").eq("user_id",auth.user.id).eq("active",true).maybeSingle();
    if(staffError||!staff)return reply(403,{error:"Kein Mitarbeiter-Zugang."});
+   if(route==="/admin/mail-test"){
+     const api=Deno.env.get("RESEND_API_KEY");
+     if(req.method==="GET")return reply(200,{configured:!!api,liveEnabled:Deno.env.get("AMALFI_LIVE")==="true"});
+     if(req.method!=="POST")return reply(405,{error:"Methode nicht erlaubt."});
+     if(!api)return reply(503,{error:"Der E-Mail-Versand ist noch nicht eingerichtet."});
+     const to=mail(auth.user.email);
+     if(!to)return reply(400,{error:"Keine gültige Mitarbeiter-E-Mail."});
+     const {data:allowed,error:limitError}=await db.rpc("amalfi_rate_limit",{p_bucket:await digest("staff-mail:"+auth.user.id),p_limit:3,p_seconds:900});
+     if(limitError)throw limitError;
+     if(!allowed)return reply(429,{error:"Zu viele Test-E-Mails. Bitte später erneut versuchen."});
+     const from=Deno.env.get("RESEND_FROM")||"Ristorante Amalfi <info@amalfi-dinkelsbuehl.de>";
+     const result=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+api,"Content-Type":"application/json"},body:JSON.stringify({from,to:[to],subject:"TEST – Ristorante Amalfi E-Mail-Versand",text:"Dies ist eine Test-E-Mail des Mitarbeiterbereichs. Es wurde keine Bestellung und keine Reservierung ausgelöst."})});
+     if(!result.ok)return reply(502,{error:"Test-E-Mail fehlgeschlagen. Bitte prüfen Sie Resend."});
+     return reply(200,{ok:true});
+   }
    const table=route.slice(7);if(!["orders","reservations"].includes(table))return reply(404,{error:"Nicht gefunden."});
    if(req.method==="GET"){const {data,error}=await db.from(table).select("*").order("created_at",{ascending:false}).limit(200);if(error)throw error;return reply(200,{[table]:data})}
    if(req.method==="PATCH"){const b=await req.json();if(!b||!(table==="orders"?orders:reservations).includes(b.status)||!/^[0-9a-f-]{36}$/i.test(clean(b.id,36)))return reply(400,{error:"Ungültige Angaben."});const {data,error}=await db.from(table).update({status:b.status,updated_at:new Date().toISOString()}).eq("id",b.id).select("id").maybeSingle();if(error)throw error;return data?reply(200,{ok:true}):reply(404,{error:"Eintrag nicht gefunden."})}
@@ -47,7 +62,7 @@ Deno.serve(async req=>{
   if(clean(b.website))return reply(400,{error:"Ungültige Anfrage."});
   const customer_name=clean(b.customerName,120),phone=clean(b.phone,60),email=mail(b.email),comment=clean(b.comment,1000);
   if(!customer_name||phone.replace(/\D/g,"").length<5||!email)return reply(400,{error:"Bitte prüfen Sie Name, Telefon und E-Mail."});
-  const is_test=origin==="https://amalfi-dg10.onrender.com"||!origin;
+  const is_test=Deno.env.get("AMALFI_LIVE")!=="true"||origin==="https://amalfi-dg10.onrender.com"||!origin;
   const ip=(req.headers.get("x-forwarded-for")||"unknown").split(",")[0].trim();
   for(const [bucket,limit] of [["ip:"+ip,20],["mail:"+email,5]] as const){const {data,error}=await db.rpc("amalfi_rate_limit",{p_bucket:await digest(bucket),p_limit:limit,p_seconds:900});if(error)throw error;if(!data)return reply(429,{error:"Zu viele Anfragen. Bitte versuchen Sie es später erneut."})}
   let row:any={customer_name,phone,email,comment:comment||null,status:"new",is_test,email_sent:false};

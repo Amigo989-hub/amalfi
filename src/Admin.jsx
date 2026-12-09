@@ -207,6 +207,8 @@ export default function Admin({ inviteMode = false }) {
   const [error, setError] = useState("");
   const [updating, setUpdating] = useState("");
   const [sound, setSound] = useState(false);
+  const [mailStatus,setMailStatus]=useState("");
+  const [mailBusy,setMailBusy]=useState(false);
   const knownNew = useRef(null);
   const audio = useRef(null);
 
@@ -268,6 +270,14 @@ export default function Admin({ inviteMode = false }) {
     return () => window.clearInterval(timer);
   }, [session, load, needsPassword]);
 
+  const testMail=async()=>{
+    setMailBusy(true);setMailStatus("");
+    try{
+      await api("/admin/mail-test",session.access_token,{method:"POST"});
+      setMailStatus("Test-E-Mail wurde an Ihre Anmeldeadresse gesendet. Bitte Postfach prüfen.");
+    }catch(e){setMailStatus(e.message);}
+    finally{setMailBusy(false);}
+  };
   const updateStatus = async (type, id, status) => {
     setUpdating(id);
     try {
@@ -294,10 +304,12 @@ export default function Admin({ inviteMode = false }) {
         <div><img src="/images/logo.png" alt="" /><span>Restaurant-Übersicht</span></div>
         <div>
           <button className={sound ? "sound-on" : ""} type="button" onClick={toggleSound}>Ton {sound ? "an" : "aus"}</button>
+          <button type="button" onClick={testMail} disabled={mailBusy}>{mailBusy?"Wird gesendet …":"E-Mail testen"}</button>
           <button type="button" onClick={() => supabase.auth.signOut()}>Abmelden</button>
         </div>
       </header>
       <section className="admin-main">
+        {mailStatus && <p role="status" style={{padding:12,border:"1px solid #d5c9b8"}}>{mailStatus}</p>}
         <div className="admin-title"><div><p className="eyebrow dark">Heute im Blick</p><h1>Bestellungen & Reservierungen</h1></div><button type="button" onClick={() => load()}>Aktualisieren</button></div>
         {error && <p className="admin-error">{error}</p>}
         <nav className="admin-tabs" aria-label="Bereich auswählen">
