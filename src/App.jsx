@@ -4,6 +4,7 @@ import { apiFetch, publicEnabled, demoMode, menuVariants } from "./api-client.js
 const menu = menuVariants(rawMenu);
 import Admin from "./Admin.jsx";
 import Seasonal from "./Seasonal.jsx";
+import AlternativeHome from "./AlternativeHome.jsx";
 const PUBLIC_REQUESTS_ENABLED = publicEnabled;
 
 const PHONE = "+49985153535";
@@ -301,20 +302,24 @@ function NotFound() { return <Shell><section className="not-found wrap"><p class
 export default function App() {
   const getPath = () => window.location.pathname.replace(/\/$/, "") || "/";
   const [path, setPath] = useState(getPath);
+  const getDesign = () => new URLSearchParams(window.location.search).get("design") === "2";
+  const [alternate, setAlternate] = useState(getDesign);
   const [inviteMode] = useState(() => {
     const authRedirect = `${window.location.hash}&${window.location.search}`;
     return authRedirect.includes("type=invite") || authRedirect.includes("type=recovery");
   });
 
   useEffect(() => {
-    const syncRoute = () => setPath(getPath());
+    const syncRoute = () => { setPath(getPath()); setAlternate(getDesign()); };
     const handleInternalLink = (event) => {
       const link = event.target.closest("a");
-      if (!link || event.defaultPrevented || event.button !== 0 || link.target === "_blank") return;
+      if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target === "_blank") return;
       const href = link.getAttribute("href");
       if (!href || !href.startsWith("/")) return;
       event.preventDefault();
-      window.history.pushState({}, "", href);
+      const next = new URL(href, window.location.origin);
+      if (getDesign() && next.pathname !== "/admin" && !next.searchParams.has("design")) next.searchParams.set("design","2");
+      window.history.pushState({}, "", next.pathname + next.search + next.hash);
       syncRoute();
       window.scrollTo({ top: 0, behavior: "auto" });
       if (window.location.hash) setTimeout(() => document.querySelector(window.location.hash)?.scrollIntoView({ behavior: "smooth" }), 0);
@@ -328,14 +333,14 @@ export default function App() {
   }, []);
 
   if (inviteMode) return <Admin inviteMode />;
-  if (path === "/") return <Home />;
-  if (path === "/speisekarte") return <MenuPage />;
-  if (path === "/form") return <ReservationPage />;
-  if (path === "/galerie") return <GalleryPage />;
   if (path === "/admin") return <Admin />;
-  if (path === "/impressum") return <LegalPage />;
-  if (path === "/datenschutzerklrung") return <LegalPage privacy />;
-  return <NotFound />;
+  const page = path === "/" ? (alternate ? <Shell><AlternativeHome /></Shell> : <Home />)
+    : path === "/speisekarte" ? <MenuPage />
+    : path === "/form" ? <ReservationPage />
+    : path === "/galerie" ? <GalleryPage />
+    : path === "/impressum" ? <LegalPage />
+    : path === "/datenschutzerklrung" ? <LegalPage privacy /> : <NotFound />;
+  return alternate ? <div className="alt-site">{page}</div> : page;
 }
 
 function PrivacyWithBookings() { return <div className="legal-copy">

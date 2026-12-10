@@ -5,5 +5,6 @@ import "./styles.css";
 import "./design-fixes.css";
 import "./redesign.css";
 import "./admin.css";
+import "./alternative.css";
 
 createRoot(document.getElementById("root")).render(<App />);
