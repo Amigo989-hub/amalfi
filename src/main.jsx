@@ -8,3 +8,4 @@ import "./admin.css";
 import "./alternative.css";
 
 createRoot(document.getElementById("root")).render(<App />);
+import "./coast.css";

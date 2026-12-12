@@ -5,6 +5,11 @@ const menu = menuVariants(rawMenu);
 import Admin from "./Admin.jsx";
 import Seasonal from "./Seasonal.jsx";
 import AlternativeHome from "./AlternativeHome.jsx";
+import CoastHome, { CoastLayout } from "./Coast.jsx";
+const getDesign = () => {
+  const id = new URLSearchParams(location.search).get("design");
+  return id === "2" || id === "3" ? id : null;
+};
 const PUBLIC_REQUESTS_ENABLED = publicEnabled;
 
 const PHONE = "+49985153535";
@@ -44,7 +49,9 @@ function Footer() {
   </footer>;
 }
 
-function Shell({ children }) { return <><Header /><main>{children}</main><Footer /></>; }
+function Shell({ children }) {
+  if (getDesign() === "3") return <CoastLayout footer={<Footer />}>{children}</CoastLayout>;
+  return <><Header /><main>{children}</main><Footer /></>; }
 
 function Home() {
   return <Shell>
@@ -220,10 +227,30 @@ function OrderCheckout({ items, onClose, onSuccess }) {
 }
 
 function MenuPage() {
-  const [active, setActive] = useState("Alle");
+  const coast = getDesign() === "3";
+  const categoriesRef = React.useRef(null);
+  const [active, setActive] = useState(() => {
+    const category = new URLSearchParams(location.search).get("kategorie");
+    return menu.some(item => item.title === category) ? category : "Alle";
+  });
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState({});
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  useEffect(() => {
+    if (!coast) return;
+    const strip = categoriesRef.current;
+    const button = strip.querySelector(".active");
+    if (button && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = button.offsetLeft - strip.clientWidth/2 + button.offsetWidth/2;
+  }, [coast, active]);
+  function selectCategory(category) {
+    setActive(category);
+    if (!coast) return;
+    const url = new URL(location.href);
+    if (category === "Alle") url.searchParams.delete("kategorie");
+    else url.searchParams.set("kategorie",category);
+    history.replaceState(history.state,"",url);
+    document.getElementById("bestellen")?.scrollIntoView({ behavior:"instant" });
+  }
   const categories = menu.map(s => s.title);
   const visible = menu.filter(s => active === "Alle" || s.title === active).map(section => ({...section, entries: section.entries.map((entry, originalIndex) => ({...entry, originalIndex})).filter(e => e.type !== "item" || `${e.name} ${e.description}`.toLowerCase().includes(query.toLowerCase()))})).filter(s => s.entries.some(e => e.type === "item"));
   const cartItems = useMemo(() => Object.values(cart).filter(x => x.quantity > 0), [cart]);
@@ -234,7 +261,8 @@ function MenuPage() {
   };
   return <Shell>
     <section className="page-hero menu-hero"><div><p className="eyebrow">Von Aperitif bis Dolci</p><h1>Unsere Speisekarte</h1><p>Italienische Klassiker, frische Pasta, frischer Fisch und frische Meeresfrüchte.</p></div></section>
-    <section className="menu-tools wrap" id="bestellen"><div className="category-scroll"><button className={active === "Alle" ? "active" : ""} onClick={() => setActive("Alle")}>Alle</button>{categories.map(c => <button key={c} className={active === c ? "active" : ""} onClick={() => setActive(c)}>{c}</button>)}</div><label className="search"><span>⌕</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Gericht suchen …" /></label></section>
+    {coast && <div id="bestellen" className="c-anchor" />}
+    <section className="menu-tools wrap" id={coast ? undefined : "bestellen"}><div className="category-scroll" ref={categoriesRef}><button className={active === "Alle" ? "active" : ""} onClick={() => selectCategory("Alle")}>Alle</button>{categories.map(c => <button key={c} className={active === c ? "active" : ""} onClick={() => selectCategory(c)}>{c}</button>)}</div><label className="search"><span>⌕</span><input value={query} onChange={e => { setQuery(e.target.value); if (coast) document.getElementById("bestellen")?.scrollIntoView({ behavior:"instant" }); }} placeholder="Gericht suchen …" /></label></section>
     <section className="menu-layout wrap">
       <div className="menu-list">{visible.length === 0 && <p className="empty-menu">Keine passenden Gerichte gefunden.</p>}{visible.map(section => <article className="menu-category" key={section.title}><div className="category-title"><span>{section.title}</span></div>{section.entries.map((entry, i) => {
         if (entry.type === "subtitle") return <div className="menu-subtitle" key={i}><h3>{entry.name}</h3>{entry.description && <p>{entry.description}</p>}</div>;
@@ -286,7 +314,7 @@ function ReservationPage() {
       setBusy(false);
     }
   };
-  return <Shell><section className="page-hero reserve-hero"><div><p className="eyebrow">Ihr Tisch wartet</p><h1>Tisch reservieren</h1><p>Senden Sie uns Ihre Anfrage – wir bestätigen sie persönlich.</p></div></section><section className="reservation wrap"><div className="reservation-copy"><p className="eyebrow dark">Buona sera</p><h2>Freuen Sie sich auf einen schönen Abend.</h2><p>Füllen Sie das Formular aus. Ihre Anfrage wird sicher übermittelt und Sie erhalten automatisch eine Bestätigung per E-Mail.</p></div><form onSubmit={submit} className="reservation-form">{demoMode && <p className="preview-notice">TESTMODUS – keine echte Bestellung oder Reservierung, keine E-Mails.</p>}{!PUBLIC_REQUESTS_ENABLED && <p className="preview-notice wide">Designvorschau – keine Anfrage wird versendet.</p>}<div className="field wide"><label>Name *</label><input name="name" required autoComplete="name" /></div><div className="field"><label>Telefon *</label><input name="phone" type="tel" required defaultValue="+49 " autoComplete="tel" /></div><div className="field"><label>E-Mail *</label><input name="email" type="email" required autoComplete="email" /></div><div className="field"><label>Datum *</label><input name="date" type="date" required min={new Date().toISOString().split("T")[0]} /></div><div className="field"><label>Uhrzeit *</label><input name="time" type="time" required /></div><div className="field wide"><label>Personen *</label><select name="people" required defaultValue="2">{[1,2,3,4,5,6,7,8,9,10].map(n=><option key={n}>{n}</option>)}<option value="11">Mehr als 10</option></select></div><div className="field wide"><label>Wünsche oder Hinweise</label><textarea name="note" rows="4" placeholder="Kinderstuhl, Allergien, besonderer Anlass …"></textarea></div><input className="form-honeypot" name="website" tabIndex="-1" autoComplete="off" aria-hidden="true" /><label className="consent wide"><input type="checkbox" required /><span>Ich habe die <a href="/datenschutzerklrung">Datenschutzerklärung</a> gelesen und stimme der Verarbeitung meiner Angaben zur Bearbeitung der Reservierung zu.</span></label><button className="button primary wide" type="submit" disabled={busy}>{busy ? "Wird gesendet …" : "Reservierungsanfrage senden"}</button>{status && <p className="form-status wide">{status}</p>}</form></section></Shell>;
+  return <Shell><section className="page-hero reserve-hero"><div><p className="eyebrow">Ihr Tisch wartet</p><h1>Tisch reservieren</h1><p>Senden Sie uns Ihre Anfrage – wir bestätigen sie persönlich.</p></div></section><section className="reservation wrap"><div className="reservation-copy"><p className="eyebrow dark">Buona sera</p><h2>Freuen Sie sich auf einen schönen Abend.</h2><p>{getDesign() === "3" ? "Ihre Reservierung ist verbindlich, sobald wir sie persönlich bestätigt haben. Für kurzfristige Anfragen erreichen Sie uns telefonisch." : "Füllen Sie das Formular aus. Ihre Anfrage wird sicher übermittelt und Sie erhalten automatisch eine Bestätigung per E-Mail."}</p>{getDesign() === "3" && <a href={`tel:${PHONE}`}>09851 53535</a>}</div><form onSubmit={submit} className="reservation-form">{demoMode && <p className="preview-notice">TESTMODUS – keine echte Bestellung oder Reservierung, keine E-Mails.</p>}{!PUBLIC_REQUESTS_ENABLED && <p className="preview-notice wide">Designvorschau – keine Anfrage wird versendet.</p>}<div className="field wide"><label htmlFor="reserve-name">Name *</label><input id="reserve-name" name="name" required autoComplete="name" /></div><div className="field"><label htmlFor="reserve-phone">Telefon *</label><input id="reserve-phone" name="phone" type="tel" required defaultValue="+49 " autoComplete="tel" /></div><div className="field"><label htmlFor="reserve-email">E-Mail *</label><input id="reserve-email" name="email" type="email" required autoComplete="email" /></div><div className="field"><label htmlFor="reserve-date">Datum *</label><input id="reserve-date" name="date" type="date" required min={new Date().toISOString().split("T")[0]} /></div><div className="field"><label htmlFor="reserve-time">Uhrzeit *</label><input id="reserve-time" name="time" type="time" required /></div><div className="field wide"><label htmlFor="reserve-people">Personen *</label><select id="reserve-people" name="people" required defaultValue="2">{[1,2,3,4,5,6,7,8,9,10].map(n=><option key={n}>{n}</option>)}<option value="11">Mehr als 10</option></select></div><div className="field wide"><label htmlFor="reserve-note">Wünsche oder Hinweise</label><textarea id="reserve-note" name="note" rows="4" placeholder="Kinderstuhl, Allergien, besonderer Anlass …"></textarea></div><input className="form-honeypot" name="website" tabIndex="-1" autoComplete="off" aria-hidden="true" /><label className="consent wide"><input type="checkbox" required /><span>Ich habe die <a href="/datenschutzerklrung">Datenschutzerklärung</a> gelesen und stimme der Verarbeitung meiner Angaben zur Bearbeitung der Reservierung zu.</span></label><button className="button primary wide" type="submit" disabled={busy}>{busy ? "Wird gesendet …" : "Reservierungsanfrage senden"}</button>{status && <p className="form-status wide">{status}</p>}</form></section></Shell>;
 }
 
 function LegalPage({ privacy = false }) {
@@ -302,7 +330,7 @@ function NotFound() { return <Shell><section className="not-found wrap"><p class
 export default function App() {
   const getPath = () => window.location.pathname.replace(/\/$/, "") || "/";
   const [path, setPath] = useState(getPath);
-  const getDesign = () => new URLSearchParams(window.location.search).get("design") === "2";
+
   const [alternate, setAlternate] = useState(getDesign);
   const [inviteMode] = useState(() => {
     const authRedirect = `${window.location.hash}&${window.location.search}`;
@@ -310,6 +338,10 @@ export default function App() {
   });
 
   useEffect(() => {
+    const scrollToAnchor = () => {
+      if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+    };
+    scrollToAnchor();
     const syncRoute = () => { setPath(getPath()); setAlternate(getDesign()); };
     const handleInternalLink = (event) => {
       const link = event.target.closest("a");
@@ -318,11 +350,13 @@ export default function App() {
       if (!href || !href.startsWith("/")) return;
       event.preventDefault();
       const next = new URL(href, window.location.origin);
-      if (getDesign() && next.pathname !== "/admin" && !next.searchParams.has("design")) next.searchParams.set("design","2");
+      if (getDesign() && next.pathname !== "/admin" && !next.searchParams.has("design")) next.searchParams.set("design",getDesign());
       window.history.pushState({}, "", next.pathname + next.search + next.hash);
       syncRoute();
-      window.scrollTo({ top: 0, behavior: "auto" });
-      if (window.location.hash) setTimeout(() => document.querySelector(window.location.hash)?.scrollIntoView({ behavior: "smooth" }), 0);
+      if (!next.hash || getDesign() !== "3") window.scrollTo({ top: 0, behavior: "instant" });
+      if (next.hash) requestAnimationFrame(() => document.getElementById(next.hash.slice(1))?.scrollIntoView({
+        behavior: next.pathname === "/" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant"
+      }));
     };
     window.addEventListener("popstate", syncRoute);
     document.addEventListener("click", handleInternalLink);
@@ -334,13 +368,13 @@ export default function App() {
 
   if (inviteMode) return <Admin inviteMode />;
   if (path === "/admin") return <Admin />;
-  const page = path === "/" ? (alternate ? <Shell><AlternativeHome /></Shell> : <Home />)
+  const page = path === "/" ? (alternate === "3" ? <Shell><CoastHome /></Shell> : alternate ? <Shell><AlternativeHome /></Shell> : <Home />)
     : path === "/speisekarte" ? <MenuPage />
     : path === "/form" ? <ReservationPage />
     : path === "/galerie" ? <GalleryPage />
     : path === "/impressum" ? <LegalPage />
     : path === "/datenschutzerklrung" ? <LegalPage privacy /> : <NotFound />;
-  return alternate ? <div className="alt-site">{page}</div> : page;
+  return alternate === "2" ? <div className="alt-site">{page}</div> : page;
 }
 
 function PrivacyWithBookings() { return <div className="legal-copy">

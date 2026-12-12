@@ -1,5 +1,5 @@
 import React from "react";
-const groups=[
+export const groups=[
 ["Pasta · je 15,00 €",[["Rigatoni Quattro Formaggi","Vier Käsesorten"],["Spaghetti Bolognese","Rinderhackfleischsoße"],["Gnocchi Gorgonzola","Kartoffelklößchen mit Gorgonzola"],["Rigatoni al Forno","Überbackene Rigatoni"],["Tortellini Panna e Prosciutto","Schinken-Sahnesoße"],["Glutenfreie Nudeln","Mit den Soßen der Pastagerichte","+ 2,50 €"]]],
 ["Pizza",[["Pizza Funghi","","12,00 €"],["Pizza Salami","","12,00 €"],["Glutenfreie Pizza Funghi","","14,50 €"],["Glutenfreie Pizza Salami","","14,50 €"]]],
 ["Fisch & Fleisch",[["Lachs vom Grill","Mit Salat","17,00 €"],["Saltimbocca Art","Schweinesteaks mit Salbei, Parmaschinken, Weißweinsoße und Rosmarinkartoffeln","17,00 €"]]]

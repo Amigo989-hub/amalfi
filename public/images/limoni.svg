@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 295" fill="none" stroke="#ad843d" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45">
+<defs>
+<g id="leaf">
+ <path d="M0 0Q15-9 24-19C49-43 92-26 112-32 89-21 82-2 57 3 30 10 23-5 0 0Z"/>
+ <path d="M0 0C31-3 52-21 103-29M22-6l19-20M33-10l20-18M47-15l20-13M59-18l20-10M21-5Q35-2 46 3M32-9l27 9M46-14l25 9M60-19l22 6M74-22l15 4M46-4l8 3M60-9l7 3M53-10l15 5M34-17l6-6M41-20l7-6M52-22l9-5M60-23l5-3" stroke-width="1"/>
+</g>
+<g id="fruit">
+ <path d="M-5 1C-11 5-18 2-31 18-56 49-41 88-26 103-17 112-9 111-5 119-2 126 5 126 8 118 12 111 18 115 30 100 48 78 46 36 29 16 21 6 10 5 6 1M-12 5Q-4 5 1 11L5 5 12 8 6 1 6-4-1-2-8-4Z"/>
+ <path d="M-31 23Q-50 52-31 89M-26 21Q-42 41-36 64M-30 37l4-9M-34 75l5 13M-29 82l4 9M-25 88q5 11 15 15M-25 95q7 9 14 12M-20 95l9 6M-14 97l10 7M-9 106l4 3M-5 111q6 8 12-1M-2 117l3 3M14 109q14-7 24-35M-20 19l9-9M-14 18l7-7M-5 17l3-6M9 10l5 7M15 11l8 9M21 13l7 9" stroke-width="1"/>
+ <path d="M-21 38l1 1m-4 2v2m6-11v1m-3 16v2m-5 6v1m6 11v2m1 4v1m-4-12v1m-6-20v1m10-21v1m12 60v1m-7-6v2m17 14v1m9-4v1m9-3v1m5-5v1m4-8v1m-1-12v1m7-7v1m-6-19v1m-1-8v1m-11-8v1m1-5v1m-31 2v1m-7 14v1m-1 18v1m4-7v1"/>
+</g>
+</defs>
+<path d="M-2 24C67 38 122 103 220 92L265 85M-3 28C71 45 119 105 220 94L269 86M95 69Q110 69 121 51M105 73L120 55M165 91Q185 86 205 72M145 86Q168 98 173 121M142 87Q167 101 170 122M210 96Q228 97 241 116M222 94L239 110M94 69Q99 81 92 101M97 70Q102 81 95 102"/>
+<use href="#leaf" transform="translate(60 48) rotate(-13) scale(.8)"/>
+<use href="#leaf" transform="translate(115 58) rotate(14) scale(.77)"/>
+<use href="#leaf" transform="translate(186 84) rotate(-10) scale(1.13)"/>
+<use href="#leaf" transform="translate(235 91) rotate(26) scale(.97)"/>
+<use href="#leaf" transform="translate(223 99) rotate(50) scale(.93)"/>
+<use href="#leaf" transform="translate(64 53) rotate(84) scale(.75)"/>
+<use href="#leaf" transform="translate(96 89) rotate(141) scale(1.1)"/>
+<use href="#leaf" transform="translate(160 99) rotate(72) scale(.67)"/>
+<use href="#fruit" transform="translate(94 101) rotate(-6) scale(.91)"/>
+<use href="#fruit" transform="translate(172 121) rotate(-23) scale(1.15)"/>
+</svg>
