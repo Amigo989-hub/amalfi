@@ -40,13 +40,13 @@ function Header({ home }) {
   const solid = !home || scrolled || open;
   return <header className={'c-head'+(solid?' solid':'')+(open?' expanded':'')}>
     <div className="c-headbar">
-      {solid ? <a href="/?design=3" aria-label="Ristorante Amalfi – Startseite" className="c-brand" onClick={()=>setOpen(false)}><img alt="" src="/images/logo.png"/></a> :
+      {solid ? <a href="/" aria-label="Ristorante Amalfi – Startseite" className="c-brand" onClick={()=>setOpen(false)}><img alt="" src="/images/logo.png"/></a> :
         <a href={phoneURL} className="c-phone"><Glyph name="call"/>09851 53535</a>}
       <nav id="coast-nav" aria-label="Hauptnavigation" onClick={()=>setOpen(false)}>
-        {navigation.map(([label,href])=><a href={href.replace(/^([^#]*)/,'$1?design=3')} key={href}>{label}</a>)}
-        <a className="c-res" href="/form?design=3">Tisch reservieren</a>
+        {navigation.map(([label,href])=><a href={href} key={href}>{label}</a>)}
+        <a className="c-res" href="/form">Tisch reservieren</a>
       </nav>
-      <a className="c-order" href="/speisekarte?design=3#bestellen" onClick={()=>setOpen(false)}><Glyph name="bag"/>Online bestellen</a>
+      <a className="c-order" href="/speisekarte#bestellen" onClick={()=>setOpen(false)}><Glyph name="bag"/>Online bestellen</a>
       <button className="c-toggle" type="button" ref={toggle} onClick={()=>setOpen(!open)} aria-controls="coast-nav" aria-expanded={open} aria-label={open?"Menü schließen":"Menü öffnen"}><Glyph name={open?"close":"menu"}/></button>
     </div>
   </header>;
@@ -77,8 +77,8 @@ function Panorama() {
     <div className="c-center">
       <h1><img src="/images/logo.png" fetchPriority="high" alt="Ristorante Amalfi"/><span>Dinkelsbühl</span></h1>
       <div className="c-actions">
-        <a className="c-btn" href="/form?design=3"><Glyph name="calendar"/>Tisch reservieren</a>
-        <a className="c-btn c-clear" href="/speisekarte?design=3"><Glyph name="book"/>Speisekarte</a>
+        <a className="c-btn" href="/form"><Glyph name="calendar"/>Tisch reservieren</a>
+        <a className="c-btn c-clear" href="/speisekarte"><Glyph name="book"/>Speisekarte</a>
       </div>
     </div>
     {[-1,1].map(n=><button type="button" key={n} className={'c-cycle '+(n<0?'c-back':'c-forward')} onClick={()=>change(n)} aria-label={n<0?"Vorheriges Foto":"Nächstes Foto"}><Glyph name={n<0?"prev":"next"}/></button>)}
@@ -107,10 +107,10 @@ function Kitchen() {
       <p>Mitten in der Altstadt servieren wir frische Pasta, Pizza und Fisch. Dazu schenken wir italienische Weine aus. Nehmen Sie Platz in unserem Ristorante oder auf der Terrasse mit Blick auf das Münster St. Georg.</p>
     </div>
     <div className="c-dishes">{dishes.map(([title,image,alt])=>
-      <a key={title} href={'/speisekarte?design=3&kategorie='+encodeURIComponent(title==="Pizza"?"Pizza (Ø 30 cm)":title)+'#bestellen'}>
+      <a key={title} href={'/speisekarte?kategorie='+encodeURIComponent(title==="Pizza"?"Pizza (Ø 30 cm)":title)+'#bestellen'}>
         <img src={'/images/'+image} loading="lazy" alt={alt}/><span>{title}</span>
       </a>)}</div>
-    <a className="c-btn c-dark" href="/speisekarte?design=3"><Glyph name="book"/>Zur Speisekarte</a>
+    <a className="c-btn c-dark" href="/speisekarte"><Glyph name="book"/>Zur Speisekarte</a>
   </section>;
 }
 function Lunch() {
@@ -139,9 +139,9 @@ function Visit() {
       </dl>
       <a href={mapURL} target="_blank" rel="noreferrer"><Glyph name="pin"/>Segringer Straße 54, 91550 Dinkelsbühl</a>
       <a href={phoneURL}><Glyph name="call"/>09851 53535</a>
-      <a className="c-btn c-dark" href="/form?design=3"><Glyph name="calendar"/>Tisch reservieren</a>
+      <a className="c-btn c-dark" href="/form"><Glyph name="calendar"/>Tisch reservieren</a>
     </div>
-    <a className="c-place" href="/galerie?design=3"><img src="/images/gallery-02.webp" alt="Im Restaurant" loading="lazy"/><img src="/images/terrace-lamp.jpg" loading="lazy" alt="Blick von der Terrasse"/><span>Zur Galerie</span></a>
+    <a className="c-place" href="/galerie"><img src="/images/gallery-02.webp" alt="Im Restaurant" loading="lazy"/><img src="/images/terrace-lamp.jpg" loading="lazy" alt="Blick von der Terrasse"/><span>Zur Galerie</span></a>
   </section>;
 }
 
@@ -155,7 +155,7 @@ export default function CoastHome() {
         <div><p className="c-small">Unsere Empfehlung</p>
           <h2>Tagliatelle aus dem <em>Parmesanlaib</em></h2>
           <p>Direkt an Ihrem Tisch schwenken wir die heißen Tagliatelle im Parmesanlaib. Der Käse schmilzt und legt sich als feine Creme um die Pasta.</p>
-          <a className="c-btn" href="/form?design=3"><Glyph name="calendar"/>Tisch reservieren</a>
+          <a className="c-btn" href="/form"><Glyph name="calendar"/>Tisch reservieren</a>
         </div>
       </div>
     </section>

@@ -8,7 +8,7 @@ import AlternativeHome from "./AlternativeHome.jsx";
 import CoastHome, { CoastLayout } from "./Coast.jsx";
 const getDesign = () => {
   const id = new URLSearchParams(location.search).get("design");
-  return id === "2" || id === "3" ? id : null;
+  return id === "1" || id === "2" ? id : "3";
 };
 const PUBLIC_REQUESTS_ENABLED = publicEnabled;
 
@@ -331,7 +331,7 @@ export default function App() {
   const getPath = () => window.location.pathname.replace(/\/$/, "") || "/";
   const [path, setPath] = useState(getPath);
 
-  const [alternate, setAlternate] = useState(getDesign);
+  const [design, setDesign] = useState(getDesign);
   const [inviteMode] = useState(() => {
     const authRedirect = `${window.location.hash}&${window.location.search}`;
     return authRedirect.includes("type=invite") || authRedirect.includes("type=recovery");
@@ -342,7 +342,7 @@ export default function App() {
       if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
     };
     scrollToAnchor();
-    const syncRoute = () => { setPath(getPath()); setAlternate(getDesign()); };
+    const syncRoute = () => { setPath(getPath()); setDesign(getDesign()); };
     const handleInternalLink = (event) => {
       const link = event.target.closest("a");
       if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target === "_blank") return;
@@ -350,7 +350,10 @@ export default function App() {
       if (!href || !href.startsWith("/")) return;
       event.preventDefault();
       const next = new URL(href, window.location.origin);
-      if (getDesign() && next.pathname !== "/admin" && !next.searchParams.has("design")) next.searchParams.set("design",getDesign());
+      const currentDesign = getDesign();
+      if (currentDesign !== "3" && next.pathname !== "/admin" && !next.searchParams.has("design")) {
+        next.searchParams.set("design", currentDesign);
+      }
       window.history.pushState({}, "", next.pathname + next.search + next.hash);
       syncRoute();
       if (!next.hash || getDesign() !== "3") window.scrollTo({ top: 0, behavior: "instant" });
@@ -368,13 +371,13 @@ export default function App() {
 
   if (inviteMode) return <Admin inviteMode />;
   if (path === "/admin") return <Admin />;
-  const page = path === "/" ? (alternate === "3" ? <Shell><CoastHome /></Shell> : alternate ? <Shell><AlternativeHome /></Shell> : <Home />)
+  const page = path === "/" ? (design === "3" ? <Shell><CoastHome /></Shell> : design === "2" ? <Shell><AlternativeHome /></Shell> : <Home />)
     : path === "/speisekarte" ? <MenuPage />
     : path === "/form" ? <ReservationPage />
     : path === "/galerie" ? <GalleryPage />
     : path === "/impressum" ? <LegalPage />
     : path === "/datenschutzerklrung" ? <LegalPage privacy /> : <NotFound />;
-  return alternate === "2" ? <div className="alt-site">{page}</div> : page;
+  return design === "2" ? <div className="alt-site">{page}</div> : page;
 }
 
 function PrivacyWithBookings() { return <div className="legal-copy">
