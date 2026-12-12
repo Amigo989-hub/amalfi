@@ -71,10 +71,15 @@ module.exports = async (req, res) => {
   const subject = 'Reservierungsanfrage erhalten – Ristorante Amalfi';
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; line-height:1.6; color:#222;">
-      <p>Vielen Dank für Ihre Reservierungsanfrage.</p>
+      <p>Vielen Dank für Ihre Reservierungsanfrage beim Ristorante Amalfi.</p>
       <p>
-        Ihre Anfrage wurde erfolgreich übermittelt und von uns erhalten.
-        Wir freuen uns, Sie bald im Ristorante Amalfi begrüßen zu dürfen.
+        Diese E-Mail bestätigt nur den Eingang Ihrer Anfrage.
+        <strong>Ihr Tisch ist noch nicht reserviert.</strong>
+      </p>
+      <p>
+        Wir prüfen die Verfügbarkeit und melden uns so bald wie möglich
+        telefonisch oder per E-Mail bei Ihnen. Ihre Reservierung ist erst
+        gültig, wenn wir sie Ihnen persönlich bestätigt haben.
       </p>
       <p style="margin-top:20px;">
         Ristorante Amalfi<br>
